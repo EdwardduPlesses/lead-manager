@@ -13,12 +13,16 @@ import {
   sortLeadsForTodayQueue,
   todayIsoLocal,
 } from "@/lib/leads/selectors";
+import { useWhopExperienceIdFromPath } from "@/lib/navigation/experience-paths";
 
 const PIPELINE_PROMPTS: PromptId[] = ["pipeline.improve", "pipeline.stuck", "pipeline.next_actions"];
 
 export function PipelineTab() {
   const lm = useLeadManager();
   const today = todayIsoLocal();
+  const experienceId = useWhopExperienceIdFromPath();
+  const leadHref = (id: string) =>
+    experienceId ? `/experiences/${experienceId}/leads/${id}` : `/leads/${id}`;
   const store = useMemo(
     () => ({
       leads: lm.leads,
@@ -63,7 +67,7 @@ export function PipelineTab() {
               <li key={lead.id}>
                 <Card size="2" variant="surface" className="lead-card-surface border border-gold-primary/10">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Link href={`/leads/${lead.id}`} className="min-w-0 flex-1">
+                    <Link href={leadHref(lead.id)} className="min-w-0 flex-1">
                       <Text weight="medium" className="truncate text-foreground hover:text-gold-bright">
                         {lead.name}
                       </Text>
@@ -130,7 +134,7 @@ export function PipelineTab() {
                 {byStatus[st].map((lead) => (
                   <li key={lead.id}>
                     <Link
-                      href={`/leads/${lead.id}`}
+                      href={leadHref(lead.id)}
                       className="block rounded-lg border border-white/5 bg-black/20 px-2 py-2 transition hover:border-gold-primary/25"
                     >
                       <Text size="2" className="truncate text-foreground">

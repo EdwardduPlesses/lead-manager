@@ -19,6 +19,7 @@ import {
   todayIsoLocal,
   upcomingFollowUps,
 } from "@/lib/leads/selectors";
+import { useWhopExperienceIdFromPath } from "@/lib/navigation/experience-paths";
 
 const WEEKLY_PROMPTS: PromptId[] = [
   "weekly.build_plan",
@@ -46,6 +47,9 @@ function Section(props: { title: string; hint?: string; children: React.ReactNod
 }
 
 function LeadList(props: { leads: Lead[]; today: string; empty: string }) {
+  const experienceId = useWhopExperienceIdFromPath();
+  const leadHref = (id: string) =>
+    experienceId ? `/experiences/${experienceId}/leads/${id}` : `/leads/${id}`;
   if (!props.leads.length) {
     return (
       <Card size="2" variant="surface" className="lead-card-surface border border-gold-primary/10">
@@ -59,7 +63,7 @@ function LeadList(props: { leads: Lead[]; today: string; empty: string }) {
         <li key={lead.id}>
           <Card size="2" variant="surface" className="lead-card-surface border border-gold-primary/10">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <Link href={`/leads/${lead.id}`} className="min-w-0 flex-1">
+              <Link href={leadHref(lead.id)} className="min-w-0 flex-1">
                 <Text weight="medium" className="text-foreground hover:text-gold-bright">
                   {lead.name}
                 </Text>
@@ -151,6 +155,9 @@ function PlanWeekPanel() {
 function PlanTimelinePanel() {
   const lm = useLeadManager();
   const today = todayIsoLocal();
+  const experienceId = useWhopExperienceIdFromPath();
+  const leadHref = (id: string) =>
+    experienceId ? `/experiences/${experienceId}/leads/${id}` : `/leads/${id}`;
   const active = lm.leads.filter(isActiveLead);
   const upcoming = upcomingFollowUps(active, today);
 
@@ -187,7 +194,7 @@ function PlanTimelinePanel() {
                 <Card size="2" variant="surface" className="lead-card-surface border border-gold-primary/10">
                   <Text size="2" className="text-foreground">
                     {format(new Date(ev.occurredAt), "MMM d, yyyy HH:mm")} —{" "}
-                    <Link href={`/leads/${ev.leadId}`} className="text-gold-bright hover:underline">
+                    <Link href={leadHref(ev.leadId)} className="text-gold-bright hover:underline">
                       {leadName(ev.leadId)}
                     </Link>
                   </Text>

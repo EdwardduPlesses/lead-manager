@@ -30,6 +30,7 @@ import {
   isOverdue,
   todayIsoLocal,
 } from "@/lib/leads/selectors";
+import { usePipelineHref } from "@/lib/navigation/experience-paths";
 
 const LEAD_PROMPTS: PromptId[] = [
   "lead.what_next",
@@ -45,6 +46,7 @@ type Props = { leadId: string };
 export function LeadDetailClient(props: Props) {
   const router = useRouter();
   const lm = useLeadManager();
+  const pipelineHref = usePipelineHref();
   const lead = useMemo(() => lm.leads.find((l) => l.id === props.leadId), [lm.leads, props.leadId]);
   const interactions = useMemo(
     () => (lead ? interactionsForLead(lm.interactions, lead.id) : []),
@@ -69,7 +71,7 @@ export function LeadDetailClient(props: Props) {
     return (
       <div className="lead-app-shell mx-auto flex max-w-3xl flex-col gap-4 px-4 py-10">
         <Heading size="5">Lead not found</Heading>
-        <Link href="/" className="text-sm text-gold-bright hover:underline">
+        <Link href={pipelineHref} className="text-sm text-gold-bright hover:underline">
           Back to pipeline
         </Link>
       </div>
@@ -91,7 +93,7 @@ export function LeadDetailClient(props: Props) {
     <div className="lead-app-shell mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-5 sm:px-6 sm:py-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href="/" className="mb-2 inline-block text-sm text-gold-bright hover:underline">
+          <Link href={pipelineHref} className="mb-2 inline-block text-sm text-gold-bright hover:underline">
             ← Pipeline
           </Link>
           <Heading size="6" className="text-gold-primary">
@@ -124,7 +126,7 @@ export function LeadDetailClient(props: Props) {
             name={lead.name}
             onConfirm={async () => {
               await lm.deleteLead(lead.id);
-              router.push("/");
+              router.push(pipelineHref);
             }}
           />
         </div>

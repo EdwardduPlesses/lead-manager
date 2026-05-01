@@ -14,7 +14,11 @@ export type LeadManagerScope = {
  * 2. Verified Whop user from `x-whop-user-token` (same header the browser must forward on `fetch`)
  * 3. `LEAD_MANAGER_USER_ID` (local / emergency only — not for multi-user production)
  *
- * Experience id: headers, then env, then `"default"`.
+ * Experience id (first match):
+ * 1. `x-lead-manager-experience-id` (middleware: URL `/experiences/[id]` or `lm_experience_id` cookie)
+ * 2. `x-whop-experience-id` (optional)
+ * 3. `LEAD_MANAGER_EXPERIENCE_ID` / `NEXT_PUBLIC_WHOP_EXPERIENCE_ID`
+ * 4. `"default"`
  */
 export async function getLeadManagerScope(): Promise<LeadManagerScope | null> {
   const h = await headers();
