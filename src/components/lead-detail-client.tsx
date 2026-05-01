@@ -57,7 +57,7 @@ export function LeadDetailClient(props: Props) {
 
   const today = todayIsoLocal();
 
-  if (!lm.hydrated) {
+  if (!lm.ready) {
     return (
       <div className="lead-app-shell mx-auto max-w-3xl px-4 py-10">
         <Text color="gray">Loading…</Text>
@@ -76,11 +76,11 @@ export function LeadDetailClient(props: Props) {
     );
   }
 
-  function submitLog() {
+  async function submitLog() {
     if (!lead) return;
     const s = logSummary.trim();
     if (!s) return;
-    lm.addInteraction({ leadId: lead.id, type: logType, summary: s });
+    await lm.addInteraction({ leadId: lead.id, type: logType, summary: s });
     setLogSummary("");
     setLogOpen(false);
   }
@@ -108,7 +108,7 @@ export function LeadDetailClient(props: Props) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" color="gold" variant="soft" onClick={() => lm.markContactedToday(lead.id)}>
+          <Button type="button" color="gold" variant="soft" onClick={() => void lm.markContactedToday(lead.id)}>
             Mark contacted today
           </Button>
           <LeadFormDialog
@@ -122,8 +122,8 @@ export function LeadDetailClient(props: Props) {
           />
           <DeleteLeadButton
             name={lead.name}
-            onConfirm={() => {
-              lm.deleteLead(lead.id);
+            onConfirm={async () => {
+              await lm.deleteLead(lead.id);
               router.push("/");
             }}
           />
@@ -240,7 +240,7 @@ export function LeadDetailClient(props: Props) {
                         size="1"
                         variant="ghost"
                         color="gray"
-                        onClick={() => lm.deleteInteraction(ev.id)}
+                        onClick={() => void lm.deleteInteraction(ev.id)}
                       >
                         Remove
                       </Button>
@@ -274,7 +274,7 @@ function QuickFields(props: { leadId: string }) {
         </Text>
         <Select.Root
           value={lead.status}
-          onValueChange={(v) => updateLead(lead.id, { status: v as LeadStatus })}
+          onValueChange={(v) => void updateLead(lead.id, { status: v as LeadStatus })}
         >
           <Select.Trigger className="w-full" />
           <Select.Content>
@@ -286,13 +286,13 @@ function QuickFields(props: { leadId: string }) {
           </Select.Content>
         </Select.Root>
       </div>
-      <LeadDatePicker label="Next follow-up" value={lead.nextFollowUpDate ?? ""} onChange={(v) => updateLead(lead.id, { nextFollowUpDate: v || null })} allowClear />
-      <LeadDatePicker label="Last contacted" value={lead.lastContactedDate ?? ""} onChange={(v) => updateLead(lead.id, { lastContactedDate: v || null })} allowClear />
+      <LeadDatePicker label="Next follow-up" value={lead.nextFollowUpDate ?? ""} onChange={(v) => void updateLead(lead.id, { nextFollowUpDate: v || null })} allowClear />
+      <LeadDatePicker label="Last contacted" value={lead.lastContactedDate ?? ""} onChange={(v) => void updateLead(lead.id, { lastContactedDate: v || null })} allowClear />
     </div>
   );
 }
 
-function DeleteLeadButton(props: { name: string; onConfirm: () => void }) {
+function DeleteLeadButton(props: { name: string; onConfirm: () => void | Promise<void> }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -317,10 +317,7 @@ function DeleteLeadButton(props: { name: string; onConfirm: () => void }) {
           <Button
             type="button"
             color="ruby"
-            onClick={() => {
-              props.onConfirm();
-              setOpen(false);
-            }}
+            onClick={() => void Promise.resolve(props.onConfirm()).then(() => setOpen(false))}
           >
             Delete
           </Button>

@@ -18,7 +18,7 @@ function normalizePriority(raw: string | null): FollowUpPriority | null {
 type Props = { trigger: ReactElement };
 
 export function ImportWeeklyPlanDialog(props: Props) {
-  const { leads, updateLead, addPlannedActions, addInteraction } = useLeadManager();
+  const { leads, updateLead, addPlannedActions, addInteraction, refresh, useRemote } = useLeadManager();
   const [open, setOpen] = useState(false);
   const [paste, setPaste] = useState("");
   const [applied, setApplied] = useState(false);
@@ -32,31 +32,37 @@ export function ImportWeeklyPlanDialog(props: Props) {
     });
   }, [parsed.rows, leads]);
 
-  function apply() {
+  async function apply() {
     const actions: Parameters<typeof addPlannedActions>[0] = [];
-    for (const { row, matchedId } of previewRows) {
-      if (!matchedId) continue;
-      const np = normalizePriority(row.priority);
-      const patch: Parameters<typeof updateLead>[1] = {};
-      if (row.suggested_date) patch.nextFollowUpDate = row.suggested_date;
-      if (np) patch.followUpPriority = np;
-      if (Object.keys(patch).length) updateLead(matchedId, patch);
-      actions.push({
-        leadId: matchedId,
-        actionType: row.action_type,
-        suggestedDate: row.suggested_date,
-        priority: row.priority,
-        messageAngle: row.message_angle,
-        notes: row.notes,
-        source: "ai_import",
-      });
-      addInteraction({
-        leadId: matchedId,
-        type: "system",
-        summary: `Import: ${row.action_type}${row.suggested_date ? ` by ${row.suggested_date}` : ""}`,
-      });
+    try {
+      for (const { row, matchedId } of previewRows) {
+        if (!matchedId) continue;
+        const np = normalizePriority(row.priority);
+        const patch: Parameters<typeof updateLead>[1] = {};
+        if (row.suggested_date) patch.nextFollowUpDate = row.suggested_date;
+        if (np) patch.followUpPriority = np;
+        if (Object.keys(patch).length) await updateLead(matchedId, patch);
+        actions.push({
+          leadId: matchedId,
+          actionType: row.action_type,
+          suggestedDate: row.suggested_date,
+          priority: row.priority,
+          messageAngle: row.message_angle,
+          notes: row.notes,
+          source: "ai_import",
+        });
+        await addInteraction({
+          leadId: matchedId,
+          type: "system",
+          summary: `Import: ${row.action_type}${row.suggested_date ? ` by ${row.suggested_date}` : ""}`,
+        });
+      }
+      if (actions.length) await addPlannedActions(actions);
+      if (useRemote) await refresh();
+    } catch (e) {
+      console.error(e);
+      return;
     }
-    if (actions.length) addPlannedActions(actions);
     setApplied(true);
     setPaste("");
     window.setTimeout(() => setApplied(false), 2500);
@@ -102,7 +108,7 @@ export function ImportWeeklyPlanDialog(props: Props) {
           <Button
             type="button"
             color="gold"
-            onClick={apply}
+            onClick={() => void apply()}
             disabled={!parsed.rows.length || !!parsed.errors.length}
           >
             {applied ? "Applied" : "Apply to leads"}

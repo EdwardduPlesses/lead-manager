@@ -6,10 +6,12 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:push": "npx --yes supabase db push"
   },
   "dependencies": {
     "@internationalized/date": "^3.10.1",
+    "@supabase/supabase-js": "^2.105.1",
     "@whop/react": "^0.3.2",
     "date-fns": "^4.1.0",
     "frosted-ui": "^0.0.1-canary.77",

@@ -5,11 +5,21 @@ import { Button, Heading, Tabs, Text } from "frosted-ui";
 import { LeadFormDialog } from "@/components/lead-form-dialog";
 import { PipelineTab } from "@/components/pipeline-tab";
 import { PlanTab } from "@/components/plan-tab";
+import { useLeadManager } from "@/lib/leads/context";
 
 type MainTab = "pipeline" | "plan";
 
 export function LeadApp() {
+  const { ready } = useLeadManager();
   const [tab, setTab] = useState<MainTab>("pipeline");
+
+  if (!ready) {
+    return (
+      <div className="lead-app-shell mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 py-16">
+        <Text color="gray">Loading workspace…</Text>
+      </div>
+    );
+  }
 
   return (
     <div className="lead-app-shell mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-6 overflow-x-hidden px-4 py-5 sm:gap-7 sm:px-6 sm:py-6">

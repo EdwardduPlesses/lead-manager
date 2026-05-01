@@ -65,7 +65,7 @@ export function LeadFormDialog(props: LeadFormDialogProps) {
     setTimezone(defaultTz);
   }
 
-  function submit() {
+  async function submit() {
     const trimmed = name.trim();
     if (!trimmed) return;
     const payload = {
@@ -80,8 +80,8 @@ export function LeadFormDialog(props: LeadFormDialogProps) {
       followUpPriority,
       timezone: timezone.trim() || defaultTz,
     };
-    if (props.mode === "create") addLead(payload);
-    else if (props.lead) updateLead(props.lead.id, payload);
+    if (props.mode === "create") await addLead(payload);
+    else if (props.lead) await updateLead(props.lead.id, payload);
     setOpen(false);
   }
 
