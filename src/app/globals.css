@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+:root {
+  --background: #000000;
+  --foreground: #ffffff;
+  --surface-soft: #0a0a0a;
+  --surface-section: #111111;
+  --text-secondary: #cccccc;
+  --text-muted: #888888;
+  --gold-bright: #f5d97a;
+  --gold-primary: #d4af37;
+  --gold-deep: #a67c00;
+  --gold-gradient: linear-gradient(
+    135deg,
+    var(--gold-bright) 0%,
+    var(--gold-primary) 50%,
+    var(--gold-deep) 100%
+  );
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface-soft: var(--surface-soft);
+  --color-surface-section: var(--surface-section);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-gold-bright: var(--gold-bright);
+  --color-gold-primary: var(--gold-primary);
+  --color-gold-deep: var(--gold-deep);
+}
+
+body {
+  background-color: var(--background);
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--gold-bright) 7%, transparent) 0%,
+    color-mix(in srgb, var(--gold-primary) 5%, transparent) 50%,
+    color-mix(in srgb, var(--gold-deep) 8%, transparent) 100%
+  );
+  background-attachment: fixed;
+  color: var(--foreground);
+  min-height: 100%;
+}
+
+.lead-app-shell {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.lead-field input,
+.lead-field textarea {
+  min-height: 2.75rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  border-radius: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .lead-field input,
+  .lead-field textarea {
+    min-height: 2.375rem;
+    font-size: 0.875rem;
+    border-radius: 0.625rem;
+  }
+}
+
+.lead-card-surface {
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px color-mix(in srgb, black 35%, transparent);
+}
+
+.lead-card-frosted.fui-Card.fui-variant-surface {
+  background: var(--color-panel-translucent);
+  -webkit-backdrop-filter: var(--backdrop-filter-panel);
+  backdrop-filter: var(--backdrop-filter-panel);
+  outline: 0.5px solid var(--color-popover-outline);
+  box-shadow: var(--shadow-3);
+}
+
+.lead-date-picker-root.fui-DatePickerRoot {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lead-date-picker-root .fui-DateFieldRoot {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+
+.lead-date-picker-root .fui-DateFieldInput {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+@media (min-width: 640px) {
+  .lead-date-picker-root .fui-DateFieldInput {
+    min-height: 2.375rem;
+  }
+}
