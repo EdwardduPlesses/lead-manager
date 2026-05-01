@@ -3,6 +3,7 @@
 import { CalendarDate, parseDate } from "@internationalized/date";
 import { Button, DatePicker, Text } from "frosted-ui";
 import type { ReactNode } from "react";
+import { useId } from "react";
 
 function isoToCalendarDate(iso: string): CalendarDate | null {
   const s = iso.trim();
@@ -26,10 +27,16 @@ type LeadDatePickerProps = {
 
 export function LeadDatePicker(props: LeadDatePickerProps) {
   const cal = isoToCalendarDate(props.value);
+  const labelId = useId();
+  const ariaLabelOverride = props.ariaLabel?.trim();
+
+  const pickerA11y = ariaLabelOverride
+    ? ({ "aria-label": ariaLabelOverride } as const)
+    : ({ "aria-labelledby": labelId } as const);
 
   return (
     <div className={props.className}>
-      <Text size="2" weight="medium" className="mb-2 block text-foreground/80">
+      <Text id={ariaLabelOverride ? undefined : labelId} size="2" weight="medium" className="mb-2 block text-foreground/80">
         {props.label}
         {props.optionalSuffix ? (
           <span className="font-normal text-gray-500"> {props.optionalSuffix}</span>
@@ -37,7 +44,7 @@ export function LeadDatePicker(props: LeadDatePickerProps) {
       </Text>
       <div className="flex w-full min-w-0 items-center gap-2">
         <DatePicker
-          aria-label={props.ariaLabel}
+          {...pickerA11y}
           className="lead-date-picker-root"
           color="gold"
           size="3"

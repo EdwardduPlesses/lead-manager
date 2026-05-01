@@ -10,3 +10,4 @@ npm-debug.log*
 .env*.local
 .vercel
 *.tsbuildinfo
+src/assets/AI_Solopreneur_System_Final.pdf

@@ -16,6 +16,14 @@
     var(--gold-primary) 50%,
     var(--gold-deep) 100%
   );
+  --plan-accent-default: var(--gold-primary);
+  --plan-accent-overdue: #f87171;
+  --plan-accent-week: #fbbf24;
+  --plan-accent-recent: #38bdf8;
+  --plan-accent-queue: #34d399;
+  --plan-accent-upcoming: #22d3ee;
+  --plan-accent-cold: #a78bfa;
+  --plan-accent-muted: rgba(255, 255, 255, 0.4);
 }
 
 @theme inline {

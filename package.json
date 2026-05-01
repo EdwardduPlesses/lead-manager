@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:push": "npx --yes supabase db push"
+    "db:push": "npx --yes supabase db push",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@internationalized/date": "^3.10.1",
@@ -27,6 +28,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
+    "patch-package": "^8.0.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

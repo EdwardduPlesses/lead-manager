@@ -1,10 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
-import { Badge, Button, Card, Heading, Text } from "frosted-ui";
-import { PromptCopyDialog } from "@/components/prompt-copy-dialog";
-import { buildPrompt, PROMPT_LABEL, type PromptId } from "@/lib/prompts/registry";
+import { Badge, Card, Heading, Text } from "frosted-ui";
 import { useLeadManager } from "@/lib/leads/context";
 import type { Lead, LeadStatus } from "@/lib/leads/types";
 import { LEAD_STATUS_LABEL } from "@/lib/leads/types";
@@ -15,22 +12,12 @@ import {
 } from "@/lib/leads/selectors";
 import { useWhopExperienceIdFromPath } from "@/lib/navigation/experience-paths";
 
-const PIPELINE_PROMPTS: PromptId[] = ["pipeline.improve", "pipeline.stuck", "pipeline.next_actions"];
-
 export function PipelineTab() {
   const lm = useLeadManager();
   const today = todayIsoLocal();
   const experienceId = useWhopExperienceIdFromPath();
   const leadHref = (id: string) =>
     experienceId ? `/experiences/${experienceId}/leads/${id}` : `/leads/${id}`;
-  const store = useMemo(
-    () => ({
-      leads: lm.leads,
-      interactions: lm.interactions,
-      plannedActions: lm.plannedActions,
-    }),
-    [lm.leads, lm.interactions, lm.plannedActions],
-  );
   const byStatus: Record<LeadStatus, Lead[]> = {
     new: [],
     contacted: [],
@@ -51,7 +38,7 @@ export function PipelineTab() {
   return (
     <div className="flex flex-col gap-6">
       <section>
-        <Heading size="4" className="mb-2 text-gold-primary">
+        <Heading size="4" className="mb-2 text-foreground">
           Today&apos;s queue
         </Heading>
         <Text size="2" color="gray" className=" mb-3 block">
@@ -90,28 +77,13 @@ export function PipelineTab() {
         )}
       </section>
 
-      <section>
-        <Heading size="4" className="mb-3 text-gold-primary">
-          Pipeline AI prompts
-        </Heading>
-        <div className="flex flex-wrap gap-2">
-          {PIPELINE_PROMPTS.map((id) => (
-            <PromptCopyDialog
-              key={id}
-              title={PROMPT_LABEL[id]}
-              body={buildPrompt(id, { kind: "pipeline", store, todayIso: today })}
-              trigger={
-                <Button type="button" variant="soft" color="gold" size="2">
-                  {PROMPT_LABEL[id]}
-                </Button>
-              }
-            />
-          ))}
-        </div>
-      </section>
+      <Text size="2" color="gray" className="mb-4 max-w-xl">
+        Strategy, content, and pipeline prompts live in the assistant (✦). Paste into ChatGPT or Claude—nothing leaves this
+        app.
+      </Text>
 
       <section className="flex min-w-0 flex-col gap-4">
-        <Heading size="4" className="text-gold-primary">
+        <Heading size="4" className="text-foreground">
           By status
         </Heading>
         <div className="flex min-w-0 gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3 xl:grid-cols-6">
@@ -124,7 +96,7 @@ export function PipelineTab() {
               variant="surface"
               className="lead-card-surface w-[min(100%,280px)] shrink-0 border border-gold-primary/10 sm:w-auto"
             >
-              <Text weight="bold" size="2" className="mb-2 block text-gold-primary">
+              <Text weight="bold" size="2" className="mb-2 block text-foreground">
                 {LEAD_STATUS_LABEL[st]}
               </Text>
               <Text size="2" color="gray" className="mb-3 block">

@@ -1,0 +1,28 @@
+diff --git a/node_modules/@base-ui/react/esm/scroll-area/viewport/ScrollAreaViewport.js b/node_modules/@base-ui/react/esm/scroll-area/viewport/ScrollAreaViewport.js
+index 5961dd6..a128bf4 100644
+--- a/node_modules/@base-ui/react/esm/scroll-area/viewport/ScrollAreaViewport.js
++++ b/node_modules/@base-ui/react/esm/scroll-area/viewport/ScrollAreaViewport.js
+@@ -303,7 +303,8 @@ export const ScrollAreaViewport = /*#__PURE__*/React.forwardRef(function ScrollA
+     tabIndex: hiddenState.x && hiddenState.y ? -1 : 0,
+     className: styleDisableScrollbar.className,
+     style: {
+-      overflow: 'scroll'
++      overflowX: 'scroll',
++      overflowY: 'scroll'
+     },
+     onScroll() {
+       if (!viewportRef.current) {
+diff --git a/node_modules/@base-ui/react/scroll-area/viewport/ScrollAreaViewport.js b/node_modules/@base-ui/react/scroll-area/viewport/ScrollAreaViewport.js
+index c1d7b13..8b4835f 100644
+--- a/node_modules/@base-ui/react/scroll-area/viewport/ScrollAreaViewport.js
++++ b/node_modules/@base-ui/react/scroll-area/viewport/ScrollAreaViewport.js
+@@ -308,7 +308,8 @@ const ScrollAreaViewport = exports.ScrollAreaViewport = /*#__PURE__*/React.forwa
+     tabIndex: hiddenState.x && hiddenState.y ? -1 : 0,
+     className: _styles.styleDisableScrollbar.className,
+     style: {
+-      overflow: 'scroll'
++      overflowX: 'scroll',
++      overflowY: 'scroll'
+     },
+     onScroll() {
+       if (!viewportRef.current) {

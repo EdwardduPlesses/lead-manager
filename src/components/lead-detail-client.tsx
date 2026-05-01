@@ -14,9 +14,9 @@ import {
   Text,
   TextField,
 } from "frosted-ui";
+import { AiAssistantFab } from "@/components/ai-assistant-fab";
 import { LeadDatePicker } from "@/components/lead-date-picker";
 import { LeadFormDialog } from "@/components/lead-form-dialog";
-import { PromptCopyDialog } from "@/components/prompt-copy-dialog";
 import { useLeadManager } from "@/lib/leads/context";
 import type { InteractionType, LeadStatus } from "@/lib/leads/types";
 import {
@@ -24,22 +24,12 @@ import {
   PRIORITY_LABEL,
   STATUSES_IN_PIPELINE,
 } from "@/lib/leads/types";
-import { buildPrompt, PROMPT_LABEL, type PromptId } from "@/lib/prompts/registry";
 import {
   interactionsForLead,
   isOverdue,
   todayIsoLocal,
 } from "@/lib/leads/selectors";
 import { usePipelineHref } from "@/lib/navigation/experience-paths";
-
-const LEAD_PROMPTS: PromptId[] = [
-  "lead.what_next",
-  "lead.first_dm",
-  "lead.follow_up",
-  "lead.reengage",
-  "lead.objection",
-  "lead.summarize",
-];
 
 type Props = { leadId: string };
 
@@ -90,7 +80,7 @@ export function LeadDetailClient(props: Props) {
   const ctxLead = { kind: "lead" as const, lead, interactions };
 
   return (
-    <div className="lead-app-shell mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-5 sm:px-6 sm:py-6">
+    <div className="lead-app-shell relative mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-5 pb-24 sm:px-6 sm:py-6 sm:pb-20">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link href={pipelineHref} className="mb-2 inline-block text-sm text-gold-bright hover:underline">
@@ -139,24 +129,11 @@ export function LeadDetailClient(props: Props) {
         <QuickFields leadId={lead.id} />
       </Card>
 
-      <section>
-        <Heading size="4" className="mb-3 text-gold-primary">
-          AI prompts (copy to ChatGPT / Claude)
-        </Heading>
-        <div className="flex flex-wrap gap-2">
-          {LEAD_PROMPTS.map((id) => (
-            <PromptCopyDialog
-              key={id}
-              title={PROMPT_LABEL[id]}
-              body={buildPrompt(id, ctxLead)}
-              trigger={
-                <Button type="button" variant="soft" color="gold" size="2">
-                  {PROMPT_LABEL[id]}
-                </Button>
-              }
-            />
-          ))}
-        </div>
+      <section className="rounded-xl border border-gold-primary/12 bg-gold-primary/[0.04] px-4 py-3">
+        <Text size="2" color="gray" className="leading-snug">
+          Open the assistant (✦) for outreach, pricing, and client message prompts pre-filled with this lead. Nothing is sent
+          from this app.
+        </Text>
       </section>
 
       {lead.notes ? (
@@ -172,7 +149,7 @@ export function LeadDetailClient(props: Props) {
 
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <Heading size="4" className="text-gold-primary">
+          <Heading size="4" className="text-foreground">
             Timeline
           </Heading>
           <Dialog.Root open={logOpen} onOpenChange={setLogOpen}>
@@ -259,6 +236,8 @@ export function LeadDetailClient(props: Props) {
         Created {format(new Date(lead.createdAt), "PPpp")} · Updated {format(new Date(lead.updatedAt), "PPpp")} ·
         Planning TZ: {lead.timezone}
       </Text>
+
+      <AiAssistantFab surface="lead" context={ctxLead} />
     </div>
   );
 }

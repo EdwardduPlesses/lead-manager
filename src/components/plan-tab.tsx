@@ -1,12 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { format, parseISO } from "date-fns";
 import { Badge, Card, Heading, Tabs, Text } from "frosted-ui";
 import { ImportWeeklyPlanDialog } from "@/components/import-weekly-plan-dialog";
-import { PromptCopyDialog } from "@/components/prompt-copy-dialog";
-import { buildPrompt, PROMPT_LABEL, type PromptId } from "@/lib/prompts/registry";
 import { useLeadManager } from "@/lib/leads/context";
 import type { Lead } from "@/lib/leads/types";
 import {
@@ -21,18 +18,35 @@ import {
 } from "@/lib/leads/selectors";
 import { useWhopExperienceIdFromPath } from "@/lib/navigation/experience-paths";
 
-const WEEKLY_PROMPTS: PromptId[] = [
-  "weekly.build_plan",
-  "weekly.prioritize",
-  "weekly.going_cold",
-  "weekly.daily_schedule",
-];
+type SectionTone = "default" | "overdue" | "week" | "recent" | "queue" | "upcoming" | "cold" | "muted";
 
-function Section(props: { title: string; hint?: string; children: React.ReactNode }) {
+const TONE_SHELL: Record<SectionTone, string> = {
+  default:
+    "rounded-2xl border border-gold-primary/12 border-l-4 border-l-[var(--plan-accent-default)] bg-gold-primary/[0.045] pl-4 pr-3 py-4 sm:pl-5",
+  overdue:
+    "rounded-2xl border border-red-400/20 border-l-4 border-l-[var(--plan-accent-overdue)] bg-red-500/10 pl-4 pr-3 py-4 sm:pl-5",
+  week: "rounded-2xl border border-amber-400/20 border-l-4 border-l-[var(--plan-accent-week)] bg-amber-400/10 pl-4 pr-3 py-4 sm:pl-5",
+  recent:
+    "rounded-2xl border border-sky-400/20 border-l-4 border-l-[var(--plan-accent-recent)] bg-sky-500/10 pl-4 pr-3 py-4 sm:pl-5",
+  queue:
+    "rounded-2xl border border-emerald-400/20 border-l-4 border-l-[var(--plan-accent-queue)] bg-emerald-500/10 pl-4 pr-3 py-4 sm:pl-5",
+  upcoming:
+    "rounded-2xl border border-cyan-400/20 border-l-4 border-l-[var(--plan-accent-upcoming)] bg-cyan-500/10 pl-4 pr-3 py-4 sm:pl-5",
+  cold: "rounded-2xl border border-violet-400/20 border-l-4 border-l-[var(--plan-accent-cold)] bg-violet-500/10 pl-4 pr-3 py-4 sm:pl-5",
+  muted: "rounded-2xl border border-white/10 border-l-4 border-l-[var(--plan-accent-muted)] bg-white/[0.04] pl-4 pr-3 py-4 sm:pl-5",
+};
+
+function Section(props: {
+  title: string;
+  hint?: string;
+  tone?: SectionTone;
+  children: React.ReactNode;
+}) {
+  const tone = props.tone ?? "default";
   return (
-    <section className="flex flex-col gap-3">
+    <section className={`flex flex-col gap-3 ${TONE_SHELL[tone]}`}>
       <div>
-        <Heading size="4" className="text-gold-primary">
+        <Heading size="4" className="text-foreground">
           {props.title}
         </Heading>
         {props.hint ? (
@@ -90,7 +104,6 @@ function LeadList(props: { leads: Lead[]; today: string; empty: string }) {
 function PlanWeekPanel() {
   const lm = useLeadManager();
   const today = todayIsoLocal();
-  const store = { leads: lm.leads, interactions: lm.interactions, plannedActions: lm.plannedActions };
 
   const active = lm.leads.filter(isActiveLead);
   const overdue = active.filter((l) => isOverdue(l, today));
@@ -104,22 +117,10 @@ function PlanWeekPanel() {
         <Text size="2" color="gray">
           Local date: <span className="text-foreground">{format(parseISO(today), "PPP")}</span>
         </Text>
-        <div className="flex flex-wrap gap-2">
-          {WEEKLY_PROMPTS.map((id) => (
-            <PromptCopyDialog
-              key={id}
-              title={PROMPT_LABEL[id]}
-              body={buildPrompt(id, { kind: "weekly", store, todayIso: today })}
-              trigger={
-                <button
-                  type="button"
-                  className="rounded-lg border border-gold-primary/30 bg-gold-primary/10 px-3 py-2 text-xs font-medium text-gold-bright"
-                >
-                  {PROMPT_LABEL[id]}
-                </button>
-              }
-            />
-          ))}
+        <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
+          <Text size="1" color="gray" className="max-w-[16rem] text-right sm:text-left">
+            Weekly planning prompts are in the assistant (✦).
+          </Text>
           <ImportWeeklyPlanDialog
             trigger={
               <button
@@ -133,19 +134,19 @@ function PlanWeekPanel() {
         </div>
       </div>
 
-      <Section title="Overdue" hint="Next follow-up date is before today.">
+      <Section tone="overdue" title="Overdue" hint="Next follow-up date is before today.">
         <LeadList leads={overdue} today={today} empty="Nothing overdue." />
       </Section>
 
-      <Section title="Due this week" hint="Follow-ups scheduled for the current calendar week.">
+      <Section tone="week" title="Due this week" hint="Follow-ups scheduled for the current calendar week.">
         <LeadList leads={dueWeek} today={today} empty="No follow-ups due this week." />
       </Section>
 
-      <Section title="Recently contacted" hint="Touched in the last 7 days.">
+      <Section tone="recent" title="Recently contacted" hint="Touched in the last 7 days.">
         <LeadList leads={recent} today={today} empty="No recent contact logged." />
       </Section>
 
-      <Section title="Suggested daily actions" hint="Ordered for execution.">
+      <Section tone="queue" title="Suggested daily actions" hint="Ordered for execution.">
         <LeadList leads={queue} today={today} empty="Add leads to build your queue." />
       </Section>
     </div>
@@ -171,18 +172,19 @@ function PlanTimelinePanel() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Section title="Upcoming follow-ups" hint="Next touch scheduled today or later.">
+      <Text size="2" color="gray" className="-mb-2">
+        Review and retention prompts: open the assistant (✦) on Timeline.
+      </Text>
+
+      <Section tone="upcoming" title="Upcoming follow-ups" hint="Next touch scheduled today or later.">
         <LeadList leads={upcoming} today={today} empty="No upcoming dates set." />
       </Section>
 
-      <Section
-        title="Cold leads"
-        hint={`No contact in ~14+ days (and not won/lost).`}
-      >
+      <Section tone="cold" title="Cold leads" hint="No contact in ~14+ days (and not won/lost).">
         <LeadList leads={cold} today={today} empty="No cold leads by this rule." />
       </Section>
 
-      <Section title="Past interactions" hint="Latest across all leads.">
+      <Section tone="muted" title="Past interactions" hint="Latest across all leads.">
         {pastInteractions.length === 0 ? (
           <Card size="2" variant="surface" className="lead-card-surface border border-gold-primary/10">
             <Text color="gray">Log interactions from a lead&apos;s detail page.</Text>
@@ -211,12 +213,16 @@ function PlanTimelinePanel() {
   );
 }
 
-export function PlanTab() {
-  const [sub, setSub] = useState<"week" | "timeline">("week");
+type PlanTabProps = {
+  planSub: "week" | "timeline";
+  onPlanSubChange: (v: "week" | "timeline") => void;
+};
+
+export function PlanTab(props: PlanTabProps) {
   return (
     <Tabs.Root
-      value={sub}
-      onValueChange={(v) => setSub(v as "week" | "timeline")}
+      value={props.planSub}
+      onValueChange={(v) => props.onPlanSubChange(v as "week" | "timeline")}
       className="flex flex-col gap-6"
     >
       <div className="-mx-1 rounded-2xl border border-gold-primary/15 bg-black/[0.15] p-1 dark:bg-white/[0.04]">
