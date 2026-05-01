@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { LeadWhopShell } from "@/components/lead-whop-shell";
 import { LeadManagerProvider } from "@/lib/leads/context";
 import "frosted-ui/styles.css";
@@ -15,16 +16,19 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const hdrs = await headers();
+  const whopUserToken = hdrs.get("x-whop-user-token");
+
   return (
     <html lang="en" className="h-full dark" style={{ colorScheme: "dark" }} suppressHydrationWarning>
       <body className="flex min-h-dvh flex-col antialiased">
         <LeadWhopShell>
-          <LeadManagerProvider>{children}</LeadManagerProvider>
+          <LeadManagerProvider whopUserToken={whopUserToken}>{children}</LeadManagerProvider>
         </LeadWhopShell>
       </body>
     </html>

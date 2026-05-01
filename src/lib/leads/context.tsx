@@ -54,7 +54,12 @@ type LeadManagerContextValue = {
 
 const LeadManagerContext = createContext<LeadManagerContextValue | null>(null);
 
-export function LeadManagerProvider(props: { children: ReactNode }) {
+export function LeadManagerProvider(props: {
+  children: ReactNode;
+  /** From RSC `headers().get("x-whop-user-token")` — forwarded on every API `fetch`. */
+  whopUserToken?: string | null;
+}) {
+  const whopUserToken = props.whopUserToken ?? null;
   const [state, setState] = useState<LeadStore>(() => emptyStore());
   const [ready, setReady] = useState(false);
   const [useRemote, setUseRemote] = useState(false);
@@ -63,7 +68,7 @@ export function LeadManagerProvider(props: { children: ReactNode }) {
     let cancelled = false;
     void (async () => {
       try {
-        const data = await apiFetchLeadManagerStore();
+        const data = await apiFetchLeadManagerStore(whopUserToken);
         if (!cancelled) {
           setState(data);
           setUseRemote(true);
@@ -80,7 +85,7 @@ export function LeadManagerProvider(props: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [whopUserToken]);
 
   useEffect(() => {
     if (!ready || useRemote) return;
@@ -89,31 +94,31 @@ export function LeadManagerProvider(props: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (useRemote) {
-      const data = await apiFetchLeadManagerStore();
+      const data = await apiFetchLeadManagerStore(whopUserToken);
       setState(data);
     } else {
       setState(loadLeadStore());
     }
-  }, [useRemote]);
+  }, [useRemote, whopUserToken]);
 
   const addLead = useCallback(
     async (input: Omit<Lead, "id" | "createdAt" | "updatedAt">) => {
       const lead = buildLead(input);
       if (useRemote) {
-        const saved = await apiCreateLead(lead);
+        const saved = await apiCreateLead(lead, whopUserToken);
         setState((s) => ({ ...s, leads: [...s.leads, saved] }));
         return saved;
       }
       setState((s) => ({ ...s, leads: [...s.leads, lead] }));
       return lead;
     },
-    [useRemote],
+    [useRemote, whopUserToken],
   );
 
   const updateLead = useCallback(
     async (id: string, patch: Partial<Omit<Lead, "id" | "createdAt">>) => {
       if (useRemote) {
-        const lead = await apiPatchLead(id, patch);
+        const lead = await apiPatchLead(id, patch, whopUserToken);
         setState((s) => ({
           ...s,
           leads: s.leads.map((l) => (l.id === id ? lead : l)),
@@ -125,13 +130,13 @@ export function LeadManagerProvider(props: { children: ReactNode }) {
         leads: s.leads.map((l) => (l.id === id ? touchLead({ ...l, ...patch }) : l)),
       }));
     },
-    [useRemote],
+    [useRemote, whopUserToken],
   );
 
   const deleteLead = useCallback(
     async (id: string) => {
       if (useRemote) {
-        await apiDeleteLead(id);
+        await apiDeleteLead(id, whopUserToken);
       }
       setState((s) => ({
         ...s,
@@ -140,7 +145,7 @@ export function LeadManagerProvider(props: { children: ReactNode }) {
         plannedActions: s.plannedActions.filter((p) => p.leadId !== id),
       }));
     },
-    [useRemote],
+    [useRemote, whopUserToken],
   );
 
   const addInteraction = useCallback(
@@ -158,21 +163,21 @@ export function LeadManagerProvider(props: { children: ReactNode }) {
         occurredAt: input.occurredAtIso ?? nowIsoUtc(),
       };
       if (useRemote) {
-        await apiPostInteraction(row);
+        await apiPostInteraction(row, whopUserToken);
       }
       setState((s) => ({ ...s, interactions: [...s.interactions, row] }));
     },
-    [useRemote],
+    [useRemote, whopUserToken],
   );
 
   const deleteInteraction = useCallback(
     async (id: string) => {
       if (useRemote) {
-        await apiDeleteInteraction(id);
+        await apiDeleteInteraction(id, whopUserToken);
       }
       setState((s) => ({ ...s, interactions: s.interactions.filter((i) => i.id !== id) }));
     },
-    [useRemote],
+    [useRemote, whopUserToken],
   );
 
   const markContactedToday = useCallback(
@@ -186,8 +191,8 @@ export function LeadManagerProvider(props: { children: ReactNode }) {
         occurredAt: nowIsoUtc(),
       };
       if (useRemote) {
-        const lead = await apiPatchLead(leadId, { lastContactedDate: day });
-        await apiPostInteraction(row);
+        const lead = await apiPatchLead(leadId, { lastContactedDate: day }, whopUserToken);
+        await apiPostInteraction(row, whopUserToken);
         setState((s) => ({
           ...s,
           leads: s.leads.map((l) => (l.id === leadId ? lead : l)),
@@ -203,7 +208,7 @@ export function LeadManagerProvider(props: { children: ReactNode }) {
         interactions: [...s.interactions, row],
       }));
     },
-    [useRemote],
+    [useRemote, whopUserToken],
   );
 
   const addPlannedActions = useCallback(
@@ -211,11 +216,11 @@ export function LeadManagerProvider(props: { children: ReactNode }) {
       const t = nowIsoUtc();
       const next: PlannedAction[] = rows.map((r) => ({ ...r, id: newEntityId(), createdAt: t }));
       if (useRemote) {
-        await apiPostPlannedActions(next);
+        await apiPostPlannedActions(next, whopUserToken);
       }
       setState((s) => ({ ...s, plannedActions: [...s.plannedActions, ...next] }));
     },
-    [useRemote],
+    [useRemote, whopUserToken],
   );
 
   const value = useMemo(
