@@ -6,8 +6,8 @@ import "frosted-ui/styles.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Lead Manager",
-  description: "AI-assisted follow-up for solopreneurs. Plan who to contact and what to say next.",
+  title: "Foundra",
+  description: "Internal Creator Product OS for building, launching, and scaling digital products through creators.",
 };
 
 export const viewport: Viewport = {

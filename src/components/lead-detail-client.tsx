@@ -42,6 +42,10 @@ export function LeadDetailClient(props: Props) {
     () => (lead ? interactionsForLead(lm.interactions, lead.id) : []),
     [lm.interactions, lead],
   );
+  const products = useMemo(
+    () => (lead ? lm.products.filter((p) => p.creatorId === lead.id) : []),
+    [lm.products, lead],
+  );
 
   const [logOpen, setLogOpen] = useState(false);
   const [logType, setLogType] = useState<InteractionType>("dm");
@@ -100,6 +104,35 @@ export function LeadDetailClient(props: Props) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {lead.status === "deal_accepted" ? (
+            <Button
+              type="button"
+              color="gold"
+              onClick={() =>
+                void lm.addProduct({
+                  creatorId: lead.id,
+                  name: `${lead.name} Product`,
+                  type: "PDF",
+                  audience: lead.notes,
+                  corePromise: "Solve one clear audience problem with a simple digital product.",
+                  transformation: "Move from audience pain to a packaged product outcome.",
+                  pricing: "",
+                  status: "Idea",
+                  blueprintJson: {},
+                  contentJson: {
+                    definition: {
+                      painPoints: lead.notes,
+                      contentStyle: "Minimal, premium, practical",
+                      desiredOutcome: "Launch a simple creator product",
+                    },
+                  },
+                  assetsJson: {},
+                })
+              }
+            >
+              Create product
+            </Button>
+          ) : null}
           <Button type="button" color="gold" variant="soft" onClick={() => void lm.markContactedToday(lead.id)}>
             Mark contacted today
           </Button>
@@ -131,8 +164,7 @@ export function LeadDetailClient(props: Props) {
 
       <section className="rounded-xl border border-gold-primary/12 bg-gold-primary/[0.04] px-4 py-3">
         <Text size="2" color="gray" className="leading-snug">
-          Open the assistant (✦) for outreach, pricing, and client message prompts pre-filled with this lead. Nothing is sent
-          from this app.
+          Open the assistant (✦) for outreach, pricing, and collaboration prompts pre-filled with this creator.
         </Text>
       </section>
 
@@ -146,6 +178,34 @@ export function LeadDetailClient(props: Props) {
           </Text>
         </Card>
       ) : null}
+
+      <section>
+        <Heading size="4" className="mb-3 text-foreground">
+          Linked products
+        </Heading>
+        {products.length === 0 ? (
+          <Card size="2" variant="surface" className="lead-card-surface border border-gold-primary/10">
+            <Text color="gray">
+              {lead.status === "deal_accepted"
+                ? "No product yet. Use Create product to pre-fill the Product Engine."
+                : "Products appear here once a deal is accepted and production starts."}
+            </Text>
+          </Card>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {products.map((product) => (
+              <Card key={product.id} size="2" variant="surface" className="lead-card-surface border border-gold-primary/10">
+                <Text weight="medium" className="text-foreground">
+                  {product.name}
+                </Text>
+                <Text size="2" color="gray" className="block">
+                  {product.type} · {product.status}
+                </Text>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -247,6 +307,8 @@ function QuickFields(props: { leadId: string }) {
   const lead = leads.find((l) => l.id === props.leadId);
   if (!lead) return null;
 
+  const statusNote = lead.statusNotes?.[lead.status] ?? "";
+
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -269,6 +331,33 @@ function QuickFields(props: { leadId: string }) {
       </div>
       <LeadDatePicker label="Next follow-up" value={lead.nextFollowUpDate ?? ""} onChange={(v) => void updateLead(lead.id, { nextFollowUpDate: v || null })} allowClear />
       <LeadDatePicker label="Last contacted" value={lead.lastContactedDate ?? ""} onChange={(v) => void updateLead(lead.id, { lastContactedDate: v || null })} allowClear />
+      <div>
+        <Text size="2" weight="medium" className="mb-2 block">
+          Status note
+        </Text>
+        <textarea
+          value={statusNote}
+          onChange={(e) =>
+            void updateLead(lead.id, {
+              statusNotes: { ...lead.statusNotes, [lead.status]: e.target.value },
+            })
+          }
+          className="min-h-20 w-full rounded-xl border border-white/10 bg-transparent px-3 py-2 text-sm text-foreground outline-none focus:border-gold-primary/40"
+          placeholder="What changed at this stage?"
+        />
+      </div>
+      <div>
+        <Text size="2" weight="medium" className="mb-2 block">
+          Next action suggestion
+        </Text>
+        <TextField.Root className="lead-field w-full">
+          <TextField.Input
+            value={lead.nextActionSuggestion ?? ""}
+            onChange={(e) => void updateLead(lead.id, { nextActionSuggestion: e.target.value || null })}
+            placeholder="e.g. Send offer outline Friday"
+          />
+        </TextField.Root>
+      </div>
     </div>
   );
 }

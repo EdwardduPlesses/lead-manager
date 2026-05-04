@@ -180,7 +180,7 @@ function PlanTimelinePanel() {
         <LeadList leads={upcoming} today={today} empty="No upcoming dates set." />
       </Section>
 
-      <Section tone="cold" title="Cold leads" hint="No contact in ~14+ days (and not won/lost).">
+      <Section tone="cold" title="Cold leads" hint="No contact in ~14+ days and not launched or scaling.">
         <LeadList leads={cold} today={today} empty="No cold leads by this rule." />
       </Section>
 

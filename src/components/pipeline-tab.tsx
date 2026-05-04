@@ -19,19 +19,24 @@ export function PipelineTab() {
   const leadHref = (id: string) =>
     experienceId ? `/experiences/${experienceId}/leads/${id}` : `/leads/${id}`;
   const byStatus: Record<LeadStatus, Lead[]> = {
-    new: [],
+    lead_found: [],
+    qualified: [],
     contacted: [],
-    follow_up: [],
+    replied: [],
+    interested: [],
+    offer_sent: [],
     negotiating: [],
-    won: [],
-    lost: [],
+    deal_accepted: [],
+    in_production: [],
+    launched: [],
+    scaling: [],
   };
   for (const lead of lm.leads) {
     byStatus[lead.status].push(lead);
   }
 
   const orderedQueue = sortLeadsForTodayQueue(
-    lm.leads.filter((l) => l.status !== "won" && l.status !== "lost"),
+    lm.leads.filter((l) => l.status !== "launched" && l.status !== "scaling"),
     today,
   ).slice(0, 5);
 
@@ -78,8 +83,8 @@ export function PipelineTab() {
       </section>
 
       <Text size="2" color="gray" className="mb-4 max-w-xl">
-        Strategy, content, and pipeline prompts live in the assistant (✦). Paste into ChatGPT or Claude—nothing leaves this
-        app.
+        Use the pipeline to move creators from lead discovery to launch. AI suggestions are assistive; validate outputs before
+        outreach or collaboration decisions.
       </Text>
 
       <section className="flex min-w-0 flex-col gap-4">
@@ -88,7 +93,19 @@ export function PipelineTab() {
         </Heading>
         <div className="flex min-w-0 gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3 xl:grid-cols-6">
           {(
-            ["new", "contacted", "follow_up", "negotiating", "won", "lost"] as LeadStatus[]
+            [
+              "lead_found",
+              "qualified",
+              "contacted",
+              "replied",
+              "interested",
+              "offer_sent",
+              "negotiating",
+              "deal_accepted",
+              "in_production",
+              "launched",
+              "scaling",
+            ] as LeadStatus[]
           ).map((st) => (
             <Card
               key={st}
@@ -113,7 +130,7 @@ export function PipelineTab() {
                         {lead.name}
                       </Text>
                       <div className="mt-1 flex flex-wrap gap-1">
-                        {isOverdue(lead, today) && st !== "won" && st !== "lost" ? (
+                        {isOverdue(lead, today) && st !== "launched" && st !== "scaling" ? (
                           <Badge color="ruby" size="1">
                             Overdue
                           </Badge>

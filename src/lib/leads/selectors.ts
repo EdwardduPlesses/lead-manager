@@ -15,7 +15,7 @@ export function todayIsoLocal(): string {
 }
 
 export function isClosedStatus(status: LeadStatus): boolean {
-  return status === "won" || status === "lost";
+  return status === "launched" || status === "scaling";
 }
 
 export function isActiveLead(lead: Lead): boolean {
@@ -74,7 +74,7 @@ export function isColdLead(lead: Lead, today: string): boolean {
 
 export function isStuckLead(lead: Lead, today: string): boolean {
   if (isClosedStatus(lead.status)) return false;
-  if (lead.status !== "follow_up" && lead.status !== "negotiating") return false;
+  if (!["replied", "interested", "offer_sent", "negotiating"].includes(lead.status)) return false;
   return isOverdue(lead, today);
 }
 

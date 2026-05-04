@@ -37,7 +37,7 @@ export function PromptCopyPanel(props: { body: string }) {
 export function PromptCopyDescription() {
   return (
     <Text size="2" color="gray">
-      Copy this prompt into ChatGPT or Claude. No data is sent from this app.
+      Review and copy this Foundra prompt before using it.
     </Text>
   );
 }

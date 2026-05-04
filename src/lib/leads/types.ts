@@ -1,8 +1,25 @@
-export type LeadStatus = "new" | "contacted" | "follow_up" | "negotiating" | "won" | "lost";
+export type LeadStatus =
+  | "lead_found"
+  | "qualified"
+  | "contacted"
+  | "replied"
+  | "interested"
+  | "offer_sent"
+  | "negotiating"
+  | "deal_accepted"
+  | "in_production"
+  | "launched"
+  | "scaling";
 
 export type FollowUpPriority = "low" | "medium" | "high";
 
 export type InteractionType = "dm" | "call" | "comment" | "email" | "other" | "system";
+
+export type ProductType = "PDF" | "Notion" | "Prompt Pack";
+
+export type ProductStatus = "Idea" | "Blueprint" | "Draft" | "Review" | "Final" | "Launch";
+
+export type JsonRecord = Record<string, unknown>;
 
 export interface Lead {
   id: string;
@@ -16,6 +33,9 @@ export interface Lead {
   nextFollowUpDate: string | null;
   followUpPriority: FollowUpPriority;
   timezone: string;
+  statusTimestamps: Partial<Record<LeadStatus, string>>;
+  statusNotes: Partial<Record<LeadStatus, string>>;
+  nextActionSuggestion: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -40,19 +60,64 @@ export interface PlannedAction {
   createdAt: string;
 }
 
+export interface ProductRevision {
+  id: string;
+  status: ProductStatus;
+  note: string;
+  createdAt: string;
+}
+
+export interface Product {
+  id: string;
+  creatorId: string;
+  name: string;
+  type: ProductType;
+  audience: string;
+  corePromise: string;
+  transformation: string;
+  pricing: string;
+  status: ProductStatus;
+  blueprintJson: JsonRecord;
+  contentJson: JsonRecord;
+  assetsJson: JsonRecord;
+  statusTimestamps: Partial<Record<ProductStatus, string>>;
+  statusNotes: Partial<Record<ProductStatus, string>>;
+  revisionHistory: ProductRevision[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductRevenue {
+  id: string;
+  productId: string;
+  creatorName: string;
+  price: number;
+  unitsSold: number;
+  revenue: number;
+  yourCut: number;
+  date: string;
+}
+
 export interface LeadStore {
   leads: Lead[];
   interactions: Interaction[];
   plannedActions: PlannedAction[];
+  products: Product[];
+  productRevenue: ProductRevenue[];
 }
 
 export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
-  new: "New",
+  lead_found: "Lead Found",
+  qualified: "Qualified",
   contacted: "Contacted",
-  follow_up: "Follow-up",
+  replied: "Replied",
+  interested: "Interested",
+  offer_sent: "Offer Sent",
   negotiating: "Negotiating",
-  won: "Won",
-  lost: "Lost",
+  deal_accepted: "Deal Accepted",
+  in_production: "In Production",
+  launched: "Launched",
+  scaling: "Scaling",
 };
 
 export const PRIORITY_LABEL: Record<FollowUpPriority, string> = {
@@ -62,10 +127,37 @@ export const PRIORITY_LABEL: Record<FollowUpPriority, string> = {
 };
 
 export const STATUSES_IN_PIPELINE: LeadStatus[] = [
-  "new",
+  "lead_found",
+  "qualified",
   "contacted",
-  "follow_up",
+  "replied",
+  "interested",
+  "offer_sent",
   "negotiating",
-  "won",
-  "lost",
+  "deal_accepted",
+  "in_production",
+  "launched",
+  "scaling",
 ];
+
+export const PRODUCT_STATUS_FLOW: ProductStatus[] = [
+  "Idea",
+  "Blueprint",
+  "Draft",
+  "Review",
+  "Final",
+  "Launch",
+];
+
+export const PRODUCT_TYPES: ProductType[] = ["PDF", "Notion", "Prompt Pack"];
+
+export function normalizeLeadStatus(status: string): LeadStatus {
+  const legacy: Record<string, LeadStatus> = {
+    new: "lead_found",
+    follow_up: "replied",
+    won: "deal_accepted",
+    lost: "lead_found",
+  };
+  const next = legacy[status] ?? status;
+  return STATUSES_IN_PIPELINE.includes(next as LeadStatus) ? (next as LeadStatus) : "lead_found";
+}

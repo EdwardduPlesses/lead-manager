@@ -46,7 +46,7 @@ export function LeadFormDialog(props: LeadFormDialogProps) {
   const [platformCustom, setPlatformCustom] = useState("");
   const [handleOrLink, setHandleOrLink] = useState("");
   const [notes, setNotes] = useState("");
-  const [status, setStatus] = useState<LeadStatus>("new");
+  const [status, setStatus] = useState<LeadStatus>("lead_found");
   const [firstContactDate, setFirstContactDate] = useState("");
   const [lastContactedDate, setLastContactedDate] = useState("");
   const [nextFollowUpDate, setNextFollowUpDate] = useState("");
@@ -99,7 +99,7 @@ export function LeadFormDialog(props: LeadFormDialogProps) {
     setPlatformCustom("");
     setHandleOrLink("");
     setNotes("");
-    setStatus("new");
+    setStatus("lead_found");
     setFirstContactDate("");
     setLastContactedDate("");
     setNextFollowUpDate("");

@@ -11,23 +11,40 @@ import {
 } from "react";
 import {
   apiCreateLead,
+  apiCreateProduct,
+  apiCreateProductRevenue,
   apiDeleteInteraction,
   apiDeleteLead,
+  apiDeleteProduct,
   apiFetchLeadManagerStore,
   apiPatchLead,
+  apiPatchProduct,
   apiPostInteraction,
   apiPostPlannedActions,
 } from "./api-client";
 import {
+  buildProduct,
+  buildProductRevenue,
   buildLead,
   emptyStore,
+  type LeadInput,
   loadLeadStore,
   newEntityId,
   nowIsoUtc,
   saveLeadStore,
   touchLead,
+  touchProduct,
+  type ProductInput,
 } from "./storage";
-import type { Interaction, InteractionType, Lead, LeadStore, PlannedAction } from "./types";
+import type {
+  Interaction,
+  InteractionType,
+  Lead,
+  LeadStore,
+  PlannedAction,
+  Product,
+  ProductRevenue,
+} from "./types";
 
 type LeadManagerContextValue = {
   /** True after initial load attempt (remote or local). */
@@ -37,8 +54,10 @@ type LeadManagerContextValue = {
   leads: Lead[];
   interactions: Interaction[];
   plannedActions: PlannedAction[];
+  products: Product[];
+  productRevenue: ProductRevenue[];
   refresh: () => Promise<void>;
-  addLead: (input: Omit<Lead, "id" | "createdAt" | "updatedAt">) => Promise<Lead>;
+  addLead: (input: LeadInput) => Promise<Lead>;
   updateLead: (id: string, patch: Partial<Omit<Lead, "id" | "createdAt">>) => Promise<void>;
   deleteLead: (id: string) => Promise<void>;
   addInteraction: (input: {
@@ -50,6 +69,12 @@ type LeadManagerContextValue = {
   deleteInteraction: (id: string) => Promise<void>;
   markContactedToday: (leadId: string) => Promise<void>;
   addPlannedActions: (rows: Omit<PlannedAction, "id" | "createdAt">[]) => Promise<void>;
+  addProduct: (input: ProductInput) => Promise<Product>;
+  updateProduct: (id: string, patch: Partial<Omit<Product, "id" | "createdAt">>) => Promise<void>;
+  deleteProduct: (id: string) => Promise<void>;
+  addProductRevenue: (
+    input: Omit<ProductRevenue, "id" | "revenue"> & { revenue?: number },
+  ) => Promise<ProductRevenue>;
 };
 
 const LeadManagerContext = createContext<LeadManagerContextValue | null>(null);
@@ -102,7 +127,7 @@ export function LeadManagerProvider(props: {
   }, [useRemote, whopUserToken]);
 
   const addLead = useCallback(
-    async (input: Omit<Lead, "id" | "createdAt" | "updatedAt">) => {
+    async (input: LeadInput) => {
       const lead = buildLead(input);
       if (useRemote) {
         const saved = await apiCreateLead(lead, whopUserToken);
@@ -117,8 +142,19 @@ export function LeadManagerProvider(props: {
 
   const updateLead = useCallback(
     async (id: string, patch: Partial<Omit<Lead, "id" | "createdAt">>) => {
+      const prev = state.leads.find((l) => l.id === id);
+      const enrichedPatch =
+        prev && patch.status && patch.status !== prev.status
+          ? {
+              ...patch,
+              statusTimestamps: {
+                ...prev.statusTimestamps,
+                [patch.status]: new Date().toISOString(),
+              },
+            }
+          : patch;
       if (useRemote) {
-        const lead = await apiPatchLead(id, patch, whopUserToken);
+        const lead = await apiPatchLead(id, enrichedPatch, whopUserToken);
         setState((s) => ({
           ...s,
           leads: s.leads.map((l) => (l.id === id ? lead : l)),
@@ -127,10 +163,10 @@ export function LeadManagerProvider(props: {
       }
       setState((s) => ({
         ...s,
-        leads: s.leads.map((l) => (l.id === id ? touchLead({ ...l, ...patch }) : l)),
+        leads: s.leads.map((l) => (l.id === id ? touchLead({ ...l, ...enrichedPatch }) : l)),
       }));
     },
-    [useRemote, whopUserToken],
+    [state.leads, useRemote, whopUserToken],
   );
 
   const deleteLead = useCallback(
@@ -143,6 +179,10 @@ export function LeadManagerProvider(props: {
         leads: s.leads.filter((l) => l.id !== id),
         interactions: s.interactions.filter((i) => i.leadId !== id),
         plannedActions: s.plannedActions.filter((p) => p.leadId !== id),
+        products: s.products.filter((p) => p.creatorId !== id),
+        productRevenue: s.productRevenue.filter((r) =>
+          s.products.some((p) => p.id === r.productId && p.creatorId !== id),
+        ),
       }));
     },
     [useRemote, whopUserToken],
@@ -223,6 +263,86 @@ export function LeadManagerProvider(props: {
     [useRemote, whopUserToken],
   );
 
+  const addProduct = useCallback(
+    async (input: ProductInput) => {
+      const product = buildProduct(input);
+      if (useRemote) {
+        const saved = await apiCreateProduct(product, whopUserToken);
+        setState((s) => ({ ...s, products: [...s.products, saved] }));
+        return saved;
+      }
+      setState((s) => ({ ...s, products: [...s.products, product] }));
+      return product;
+    },
+    [useRemote, whopUserToken],
+  );
+
+  const updateProduct = useCallback(
+    async (id: string, patch: Partial<Omit<Product, "id" | "createdAt">>) => {
+      const prev = state.products.find((p) => p.id === id);
+      const enrichedPatch =
+        prev && patch.status && patch.status !== prev.status
+          ? {
+              ...patch,
+              statusTimestamps: {
+                ...prev.statusTimestamps,
+                [patch.status]: new Date().toISOString(),
+              },
+              revisionHistory: [
+                ...prev.revisionHistory,
+                {
+                  id: newEntityId(),
+                  status: patch.status,
+                  note: `Moved to ${patch.status}`,
+                  createdAt: new Date().toISOString(),
+                },
+              ],
+            }
+          : patch;
+      if (useRemote) {
+        const product = await apiPatchProduct(id, enrichedPatch, whopUserToken);
+        setState((s) => ({
+          ...s,
+          products: s.products.map((p) => (p.id === id ? product : p)),
+        }));
+        return;
+      }
+      setState((s) => ({
+        ...s,
+        products: s.products.map((p) => (p.id === id ? touchProduct({ ...p, ...enrichedPatch }) : p)),
+      }));
+    },
+    [state.products, useRemote, whopUserToken],
+  );
+
+  const deleteProduct = useCallback(
+    async (id: string) => {
+      if (useRemote) {
+        await apiDeleteProduct(id, whopUserToken);
+      }
+      setState((s) => ({
+        ...s,
+        products: s.products.filter((p) => p.id !== id),
+        productRevenue: s.productRevenue.filter((r) => r.productId !== id),
+      }));
+    },
+    [useRemote, whopUserToken],
+  );
+
+  const addProductRevenue = useCallback(
+    async (input: Omit<ProductRevenue, "id" | "revenue"> & { revenue?: number }) => {
+      const row = buildProductRevenue(input);
+      if (useRemote) {
+        const saved = await apiCreateProductRevenue(row, whopUserToken);
+        setState((s) => ({ ...s, productRevenue: [...s.productRevenue, saved] }));
+        return saved;
+      }
+      setState((s) => ({ ...s, productRevenue: [...s.productRevenue, row] }));
+      return row;
+    },
+    [useRemote, whopUserToken],
+  );
+
   const value = useMemo(
     () => ({
       ready,
@@ -230,6 +350,8 @@ export function LeadManagerProvider(props: {
       leads: state.leads,
       interactions: state.interactions,
       plannedActions: state.plannedActions,
+      products: state.products,
+      productRevenue: state.productRevenue,
       refresh,
       addLead,
       updateLead,
@@ -238,6 +360,10 @@ export function LeadManagerProvider(props: {
       deleteInteraction,
       markContactedToday,
       addPlannedActions,
+      addProduct,
+      updateProduct,
+      deleteProduct,
+      addProductRevenue,
     }),
     [
       ready,
@@ -245,6 +371,8 @@ export function LeadManagerProvider(props: {
       state.leads,
       state.interactions,
       state.plannedActions,
+      state.products,
+      state.productRevenue,
       refresh,
       addLead,
       updateLead,
@@ -253,6 +381,10 @@ export function LeadManagerProvider(props: {
       deleteInteraction,
       markContactedToday,
       addPlannedActions,
+      addProduct,
+      updateProduct,
+      deleteProduct,
+      addProductRevenue,
     ],
   );
 

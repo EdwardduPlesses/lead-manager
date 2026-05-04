@@ -6,29 +6,35 @@ import { AiAssistantFab } from "@/components/ai-assistant-fab";
 import { LeadFormDialog } from "@/components/lead-form-dialog";
 import { PipelineTab } from "@/components/pipeline-tab";
 import { PlanTab } from "@/components/plan-tab";
+import { ProductEngineTab } from "@/components/product-engine-tab";
+import { RevenueTab } from "@/components/revenue-tab";
 import { useLeadManager } from "@/lib/leads/context";
 import type { PromptContext } from "@/lib/prompts/registry";
 import type { AiSurface } from "@/lib/prompts/surfaces";
 import { todayIsoLocal } from "@/lib/leads/selectors";
 
-type MainTab = "pipeline" | "plan";
+type MainTab = "pipeline" | "product" | "revenue" | "plan";
 
 export function LeadApp() {
-  const { ready, leads, interactions, plannedActions } = useLeadManager();
+  const { ready, leads, interactions, plannedActions, products, productRevenue } = useLeadManager();
   const [tab, setTab] = useState<MainTab>("pipeline");
   const [planSub, setPlanSub] = useState<"week" | "timeline">("week");
 
   const surface: AiSurface =
-    tab === "pipeline" ? "pipeline" : planSub === "week" ? "plan-week" : "plan-timeline";
+    tab === "pipeline" || tab === "product" || tab === "revenue"
+      ? "pipeline"
+      : planSub === "week"
+        ? "plan-week"
+        : "plan-timeline";
 
   const assistantContext: PromptContext = useMemo(() => {
-    const store = { leads, interactions, plannedActions };
+    const store = { leads, interactions, plannedActions, products, productRevenue };
     const todayIso = todayIsoLocal();
     if (surface === "plan-week") {
       return { kind: "weekly", store, todayIso };
     }
     return { kind: "pipeline", store, todayIso };
-  }, [leads, interactions, plannedActions, surface]);
+  }, [leads, interactions, plannedActions, products, productRevenue, surface]);
 
   if (!ready) {
     return (
@@ -44,10 +50,10 @@ export function LeadApp() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <Heading size="6" className="text-gold-primary">
-              Lead Manager
+              Foundra
             </Heading>
             <Text size="2" color="gray" className="leading-snug">
-              AI-assisted follow-up for solopreneurs. Know who to contact, when, and what to say next.
+              Creator Product OS for finding creators, closing deals, building products, launching, and tracking revenue.
             </Text>
           </div>
           <LeadFormDialog
@@ -70,6 +76,12 @@ export function LeadApp() {
             <Tabs.Trigger value="pipeline" className="shrink-0">
               Pipeline
             </Tabs.Trigger>
+            <Tabs.Trigger value="product" className="shrink-0">
+              Product Engine
+            </Tabs.Trigger>
+            <Tabs.Trigger value="revenue" className="shrink-0">
+              Revenue
+            </Tabs.Trigger>
             <Tabs.Trigger value="plan" className="shrink-0">
               Plan
             </Tabs.Trigger>
@@ -78,16 +90,22 @@ export function LeadApp() {
         <Tabs.Content value="pipeline" className="min-h-0 flex-1 pt-2">
           <PipelineTab />
         </Tabs.Content>
+        <Tabs.Content value="product" className="min-h-0 flex-1 pt-2">
+          <ProductEngineTab />
+        </Tabs.Content>
+        <Tabs.Content value="revenue" className="min-h-0 flex-1 pt-2">
+          <RevenueTab />
+        </Tabs.Content>
         <Tabs.Content value="plan" className="min-h-0 flex-1 pt-2">
           <PlanTab planSub={planSub} onPlanSubChange={setPlanSub} />
         </Tabs.Content>
       </Tabs.Root>
 
       <Text size="1" color="gray" className="max-w-md pb-20 text-center sm:pb-6 sm:text-left">
-        Tap the gold assistant button to copy prompts (The AI Solopreneur System). Nothing is sent from this app.
+        Foundra uses OpenRouter for in-app product generation. Validate outputs before outreach, collaboration, or launch.
       </Text>
 
-      <AiAssistantFab surface={surface} context={assistantContext} />
+      {tab === "pipeline" || tab === "plan" ? <AiAssistantFab surface={surface} context={assistantContext} /> : null}
     </div>
   );
 }

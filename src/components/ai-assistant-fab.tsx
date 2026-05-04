@@ -70,7 +70,7 @@ export function AiAssistantFab(props: { surface: AiSurface; context: PromptConte
               <Dialog.Title>AI assistant</Dialog.Title>
               <Dialog.Description>
                 <Text size="2" color="gray" className="block">
-                  {surfaceSubtitle(props.surface)}. Copy a prompt for ChatGPT or Claude—nothing is sent from this app.
+                  {surfaceSubtitle(props.surface)}. Copy a Foundra prompt for manual review.
                 </Text>
               </Dialog.Description>
               <div className="mt-3 max-h-[min(65vh,480px)] space-y-5 overflow-y-auto pr-1">

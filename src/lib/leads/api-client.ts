@@ -1,4 +1,4 @@
-import type { Interaction, Lead, LeadStore, PlannedAction } from "./types";
+import type { Interaction, Lead, LeadStore, PlannedAction, Product, ProductRevenue } from "./types";
 
 /** Whop sends this on the document request; client `fetch` must repeat it for API routes. */
 const WHOP_USER_TOKEN_HEADER = "x-whop-user-token";
@@ -103,4 +103,63 @@ export async function apiPostPlannedActions(
   );
   if (res.status === 204) return;
   if (!res.ok) throw new Error(await res.text());
+}
+
+export async function apiCreateProduct(
+  product: Product,
+  whopUserToken?: string | null,
+): Promise<Product> {
+  const res = await fetch(
+    "/api/lead-manager/products",
+    leadManagerFetchInit(whopUserToken, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ product }),
+    }),
+  );
+  if (!res.ok) throw new Error(await res.text());
+  return res.json() as Promise<Product>;
+}
+
+export async function apiPatchProduct(
+  id: string,
+  patch: Partial<Omit<Product, "id" | "createdAt">>,
+  whopUserToken?: string | null,
+): Promise<Product> {
+  const res = await fetch(
+    `/api/lead-manager/products/${encodeURIComponent(id)}`,
+    leadManagerFetchInit(whopUserToken, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ patch }),
+    }),
+  );
+  if (!res.ok) throw new Error(await res.text());
+  const data = (await res.json()) as { product: Product };
+  return data.product;
+}
+
+export async function apiDeleteProduct(id: string, whopUserToken?: string | null): Promise<void> {
+  const res = await fetch(
+    `/api/lead-manager/products/${encodeURIComponent(id)}`,
+    leadManagerFetchInit(whopUserToken, { method: "DELETE" }),
+  );
+  if (res.status === 204) return;
+  if (!res.ok) throw new Error(await res.text());
+}
+
+export async function apiCreateProductRevenue(
+  row: ProductRevenue,
+  whopUserToken?: string | null,
+): Promise<ProductRevenue> {
+  const res = await fetch(
+    "/api/lead-manager/product-revenue",
+    leadManagerFetchInit(whopUserToken, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ row }),
+    }),
+  );
+  if (!res.ok) throw new Error(await res.text());
+  return res.json() as Promise<ProductRevenue>;
 }

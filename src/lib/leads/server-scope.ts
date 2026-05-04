@@ -7,7 +7,7 @@ export type LeadManagerScope = {
 };
 
 /**
- * Resolves the tenant for Lead Manager data.
+ * Resolves the tenant for Foundra data.
  *
  * User id (first match wins):
  * 1. `x-whop-user-id` (optional middleware)
