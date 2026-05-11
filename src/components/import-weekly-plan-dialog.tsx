@@ -89,7 +89,7 @@ export function ImportWeeklyPlanDialog(props: Props) {
           </ul>
         ) : null}
         <textarea
-          className="lead-field mt-3 min-h-[140px] w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-foreground outline-none focus:border-gold-primary/40"
+          className="lead-field mt-3 min-h-[140px] w-full resize-y rounded-xl border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--hairline-gold)]"
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
           placeholder="Paste CSV here..."

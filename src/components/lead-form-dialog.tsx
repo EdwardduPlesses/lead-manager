@@ -279,7 +279,7 @@ export function LeadFormDialog(props: LeadFormDialogProps) {
             />
           </div>
 
-          <div className="border-t border-white/10 pt-4">
+          <div className="border-t border-[var(--hairline)] pt-4">
             <Text size="2" weight="medium" className="mb-3 block text-foreground/80">
               Dates <span className="font-normal text-gray-500">(optional)</span>
             </Text>
@@ -332,7 +332,7 @@ function TextAreaInput(props: {
   return (
     <textarea
       aria-labelledby={props["aria-labelledby"]}
-      className="w-full min-h-22 rounded-xl border border-white/10 bg-transparent px-3 py-2 text-base text-foreground outline-none placeholder:text-gray-500 focus:border-gold-primary/40 sm:min-h-18 sm:text-sm"
+      className="w-full min-h-22 rounded-xl border border-[var(--hairline)] bg-transparent px-3 py-2 text-base text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)] focus:border-[var(--hairline-gold)] sm:min-h-18 sm:text-sm"
       value={props.value}
       onChange={(e) => props.onChange(e.target.value)}
       placeholder={props.placeholder}

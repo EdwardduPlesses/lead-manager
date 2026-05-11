@@ -1,15 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button, Heading, Tabs, Text } from "frosted-ui";
+import { format, parseISO } from "date-fns";
 import { AiAssistantFab } from "@/components/ai-assistant-fab";
 import { LeadFormDialog } from "@/components/lead-form-dialog";
 import { PipelineTab } from "@/components/pipeline-tab";
 import { PlanTab } from "@/components/plan-tab";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useLeadManager } from "@/lib/leads/context";
 import type { PromptContext } from "@/lib/prompts/registry";
 import type { AiSurface } from "@/lib/prompts/surfaces";
-import { todayIsoLocal } from "@/lib/leads/selectors";
+import {
+  isActiveLead,
+  isDueToday,
+  isOverdue,
+  todayIsoLocal,
+} from "@/lib/leads/selectors";
 
 type MainTab = "pipeline" | "plan";
 
@@ -19,7 +25,11 @@ export function LeadApp() {
   const [planSub, setPlanSub] = useState<"week" | "timeline">("week");
 
   const surface: AiSurface =
-    tab === "pipeline" ? "pipeline" : planSub === "week" ? "plan-week" : "plan-timeline";
+    tab === "pipeline"
+      ? "pipeline"
+      : planSub === "week"
+        ? "plan-week"
+        : "plan-timeline";
 
   const assistantContext: PromptContext = useMemo(() => {
     const store = { leads, interactions, plannedActions };
@@ -30,64 +40,168 @@ export function LeadApp() {
     return { kind: "pipeline", store, todayIso };
   }, [leads, interactions, plannedActions, surface]);
 
+  const today = todayIsoLocal();
+  const stats = useMemo(() => {
+    const active = leads.filter(isActiveLead);
+    const overdue = active.filter((l) => isOverdue(l, today)).length;
+    const dueToday = active.filter((l) => isDueToday(l, today)).length;
+    const won = leads.filter((l) => l.status === "won").length;
+    return { active: active.length, overdue, dueToday, won };
+  }, [leads, today]);
+
   if (!ready) {
     return (
       <div className="lead-app-shell mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 py-16">
-        <Text color="gray">Loading workspace…</Text>
+        <div className="flex flex-col items-center gap-3">
+          <div className="brand-wordmark text-2xl">Lead Manager</div>
+          <p className="text-sm text-[var(--ink-muted)]">Preparing your atelier…</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="lead-app-shell relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-6 overflow-x-hidden px-4 py-5 sm:gap-7 sm:px-6 sm:py-6">
-      <header className="flex flex-col gap-3 border-b border-gold-primary/20 pb-4 sm:pb-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Heading size="6" className="text-gold-primary">
-              Lead Manager
-            </Heading>
-            <Text size="2" color="gray" className="leading-snug">
-              AI-assisted follow-up for solopreneurs. Know who to contact, when, and what to say next.
-            </Text>
-          </div>
-          <LeadFormDialog
-            mode="create"
-            trigger={
-              <Button type="button" color="gold" size="3" className="shrink-0">
-                Add lead
-              </Button>
-            }
-          />
-        </div>
-      </header>
+    <div className="lead-app-shell relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-7 overflow-x-hidden px-4 py-5 sm:gap-9 sm:px-8 sm:py-8">
+      <Masthead today={today} />
 
-      <Tabs.Root value={tab} onValueChange={(v) => setTab(v as MainTab)} className="flex min-h-0 flex-1 flex-col">
-        <div className="-mx-1 rounded-2xl border border-gold-primary/15 bg-black/[0.15] p-1 dark:bg-white/[0.04]">
-          <Tabs.List
-            size="2"
-            className="w-full min-w-0 max-w-full justify-start gap-0 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] sm:max-w-xl [&::-webkit-scrollbar]:hidden"
+      {/* Hero stat band */}
+      <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+        <StatTile eyebrow="Active" value={stats.active} tone="default" />
+        <StatTile
+          eyebrow="Overdue"
+          value={stats.overdue}
+          tone={stats.overdue > 0 ? "overdue" : "default"}
+        />
+        <StatTile eyebrow="Due today" value={stats.dueToday} tone="gold" />
+        <StatTile eyebrow="Closed won" value={stats.won} tone="default" />
+      </section>
+
+      {/* Section toolbar — tabs left, add lead right */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="atelier-tabs">
+          <button
+            type="button"
+            className="atelier-tab"
+            data-active={tab === "pipeline"}
+            onClick={() => setTab("pipeline")}
           >
-            <Tabs.Trigger value="pipeline" className="shrink-0">
-              Pipeline
-            </Tabs.Trigger>
-            <Tabs.Trigger value="plan" className="shrink-0">
-              Plan
-            </Tabs.Trigger>
-          </Tabs.List>
+            Pipeline
+          </button>
+          <button
+            type="button"
+            className="atelier-tab"
+            data-active={tab === "plan"}
+            onClick={() => setTab("plan")}
+          >
+            Plan
+          </button>
         </div>
-        <Tabs.Content value="pipeline" className="min-h-0 flex-1 pt-2">
-          <PipelineTab />
-        </Tabs.Content>
-        <Tabs.Content value="plan" className="min-h-0 flex-1 pt-2">
-          <PlanTab planSub={planSub} onPlanSubChange={setPlanSub} />
-        </Tabs.Content>
-      </Tabs.Root>
+        <LeadFormDialog
+          mode="create"
+          trigger={
+            <button type="button" className="atelier-btn-gold">
+              <span aria-hidden="true">＋</span>
+              <span>New lead</span>
+            </button>
+          }
+        />
+      </div>
 
-      <Text size="1" color="gray" className="max-w-md pb-20 text-center sm:pb-6 sm:text-left">
-        Tap the gold assistant button to copy prompts (The AI Solopreneur System). Nothing is sent from this app.
-      </Text>
+      <div className="min-h-0 flex-1 pb-24 sm:pb-8">
+        {tab === "pipeline" ? (
+          <PipelineTab />
+        ) : (
+          <PlanTab planSub={planSub} onPlanSubChange={setPlanSub} />
+        )}
+      </div>
+
+      <FootNote />
+
+      {/* Mobile floating nav (hidden ≥ sm via CSS) */}
+      <nav className="atelier-mobile-nav" aria-label="Primary">
+        <button
+          type="button"
+          data-active={tab === "pipeline"}
+          onClick={() => setTab("pipeline")}
+        >
+          Pipeline
+        </button>
+        <button
+          type="button"
+          data-active={tab === "plan"}
+          onClick={() => setTab("plan")}
+        >
+          Plan
+        </button>
+      </nav>
 
       <AiAssistantFab surface={surface} context={assistantContext} />
     </div>
+  );
+}
+
+function Masthead(props: { today: string }) {
+  let dateLabel: string | null = null;
+  try {
+    dateLabel = format(parseISO(props.today), "EEEE, MMMM d");
+  } catch {
+    /* ignore */
+  }
+
+  return (
+    <header className="flex flex-col gap-5 border-b border-[var(--hairline)] pb-7">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex flex-col gap-1.5">
+          <span className="eyebrow">The AI Solopreneur System</span>
+          <h1 className="brand-wordmark text-[clamp(2.4rem,7vw,3.5rem)] leading-[0.95]">
+            Lead Manager
+          </h1>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <ThemeToggle />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {dateLabel ? (
+          <span className="text-sm text-[var(--ink-soft)]">
+            <span className="text-[var(--gold)] mr-1.5" aria-hidden="true">
+              ✦
+            </span>
+            {dateLabel}
+          </span>
+        ) : null}
+        <span className="hidden h-3 w-px bg-[var(--hairline-strong)] sm:inline-block" />
+        <p className="text-sm text-[var(--ink-muted)] max-w-md leading-snug">
+          AI-assisted follow-up. Know who to contact, when, and what to say next.
+        </p>
+      </div>
+    </header>
+  );
+}
+
+function StatTile(props: {
+  eyebrow: string;
+  value: number;
+  tone: "default" | "gold" | "overdue";
+}) {
+  return (
+    <div className="atelier-stat">
+      <span className="eyebrow">{props.eyebrow}</span>
+      <span
+        className="atelier-stat-value"
+        data-tone={props.tone === "default" ? undefined : props.tone}
+      >
+        {props.value.toLocaleString()}
+      </span>
+    </div>
+  );
+}
+
+function FootNote() {
+  return (
+    <p className="mt-4 text-center text-xs text-[var(--ink-muted)] sm:text-left">
+      Tap the gold ✦ assistant to copy prompts for ChatGPT or Claude. Nothing
+      leaves this app.
+    </p>
   );
 }

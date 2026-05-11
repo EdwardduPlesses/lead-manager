@@ -51,11 +51,10 @@ export function AiAssistantFab(props: { surface: AiSurface; context: PromptConte
           setOpen(true);
           setPicked(null);
         }}
-        className="fixed bottom-5 right-5 z-50 flex size-14 items-center justify-center rounded-full border border-gold-primary/40 bg-gradient-to-br from-gold-bright/95 via-gold-primary to-gold-deep text-lg font-semibold text-black shadow-lg shadow-black/40 transition hover:brightness-110 active:scale-[0.98] sm:bottom-6 sm:right-6"
-        style={{ marginBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
+        className="atelier-fab"
         aria-label="Open AI assistant prompts"
       >
-        ✦
+        <span aria-hidden="true">✦</span>
       </button>
       <Dialog.Root
         open={open}
@@ -76,22 +75,22 @@ export function AiAssistantFab(props: { surface: AiSurface; context: PromptConte
               <div className="mt-3 max-h-[min(65vh,480px)] space-y-5 overflow-y-auto pr-1">
                 {grouped.map((g) => (
                   <div key={g.label}>
-                    <Text
-                      size="1"
-                      weight="bold"
-                      className="mb-2 block uppercase tracking-wide text-foreground/65"
-                    >
-                      {g.label}
-                    </Text>
+                    <span className="eyebrow mb-2 block">{g.label}</span>
                     <ul className="flex flex-col gap-1.5">
                       {g.ids.map((id) => (
                         <li key={id}>
                           <button
                             type="button"
-                            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-left text-sm text-foreground transition hover:border-gold-primary/35 hover:bg-gold-primary/[0.07]"
+                            className="group w-full flex items-center justify-between gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2.5 text-left text-sm text-[var(--ink)] transition hover:border-[var(--hairline-gold)] hover:bg-[var(--surface-2)]"
                             onClick={() => setPicked(id)}
                           >
                             <span className="font-medium">{PROMPT_LABEL[id]}</span>
+                            <span
+                              aria-hidden="true"
+                              className="text-[var(--ink-faint)] group-hover:text-[var(--gold)] transition-colors"
+                            >
+                              →
+                            </span>
                           </button>
                         </li>
                       ))}
